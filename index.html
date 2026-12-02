@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f4fb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Matsuri 的小房间 · 个人激励站</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-moon">☾</div>
+        <div>
+          <div class="brand-title">Matsuri 的小房间</div>
+          <div class="brand-sub">把日子过成一点点进度条</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item active" data-section="schedule">
+          <span class="nav-icon">▦</span>
+          <span>日程</span>
+          <span class="nav-tag">QUEST</span>
+        </button>
+        <button class="nav-item" data-section="mood">
+          <span class="nav-icon">☁</span>
+          <span>心情</span>
+          <span class="nav-tag">HEART</span>
+        </button>
+        <button class="nav-item" data-section="points">
+          <span class="nav-icon">✦</span>
+          <span>积分</span>
+          <span class="nav-tag">REWARD</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="mini-card">
+          <div class="mini-card-label">今日进度</div>
+          <div class="mini-card-value" id="sideTaskProgress">0 / 0</div>
+          <div class="progress-track"><div class="progress-fill" id="sideTaskBar"></div></div>
+        </div>
+        <button class="text-btn" id="exportBtn">↧ 备份数据</button>
+        <button class="text-btn" id="importBtn">↥ 恢复数据</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="greeting" id="greeting">你好，离心</div>
+          <div class="date-line" id="todayLine">—</div>
+        </div>
+        <div class="topbar-stats">
+          <div class="stat-chip level-chip">
+            <span class="stat-icon">☾</span>
+            <div><span class="stat-label">等级</span><strong id="levelValue">Lv.1</strong></div>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-icon coin-icon">✦</span>
+            <div><span class="stat-label">可用积分</span><strong id="balanceValue">0</strong></div>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-icon flame-icon">♨</span>
+            <div><span class="stat-label">连续打卡</span><strong id="streakValue">0 天</strong></div>
+          </div>
+        </div>
+      </header>
+
+      <div class="level-bar-wrap">
+        <div class="level-bar-meta">
+          <span id="levelProgressText">距离下一等级还差 100 分</span>
+          <span id="levelProgressPct">0%</span>
+        </div>
+        <div class="progress-track level-track"><div class="progress-fill" id="levelBar"></div></div>
+      </div>
+
+      <!-- 日程 -->
+      <section class="section active" id="section-schedule">
+        <div class="section-heading">
+          <div>
+            <h1>日程 · 今日的关卡</h1>
+            <p>每完成一件事，积分就会到账。不用一整天都满，挑一件先开始就好。</p>
+          </div>
+          <button class="ghost-btn" id="importIcsBtn">↥ 导入系统日历 (.ics)</button>
+          <input type="file" id="icsFile" accept=".ics,text/calendar" hidden />
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <span class="stat-card-icon">◉</span>
+            <div><div class="stat-card-label">今日任务</div><div class="stat-card-value" id="todayTaskStat">0 / 0</div></div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-icon amber">✦</span>
+            <div><div class="stat-card-label">今日可得</div><div class="stat-card-value" id="todayPointsStat">0 分</div></div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-icon mint">✓</span>
+            <div><div class="stat-card-label">累计完成</div><div class="stat-card-value" id="totalDoneStat">0 件</div></div>
+          </div>
+        </div>
+
+        <div class="schedule-layout">
+          <div class="card calendar-card">
+            <div class="card-head">
+              <h2 id="calendarTitle">—</h2>
+              <div class="month-nav">
+                <button class="icon-btn" id="prevMonth" aria-label="上个月">‹</button>
+                <button class="icon-btn" id="nextMonth" aria-label="下个月">›</button>
+              </div>
+            </div>
+            <div class="weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <div class="calendar-legend"><span class="dot done"></span>全部完成 <span class="dot partial"></span>部分完成 <span class="dot today"></span>今天</div>
+          </div>
+
+          <div class="card day-card">
+            <div class="card-head">
+              <div>
+                <h2 id="selectedDayTitle">—</h2>
+                <div class="sub-text" id="selectedDaySummary">还没有任务</div>
+              </div>
+              <button class="icon-btn" id="addTaskQuick" aria-label="添加任务">＋</button>
+            </div>
+
+            <form class="task-form" id="taskForm">
+              <input type="text" id="taskTitle" placeholder="想完成的事，比如：背 30 个单词" maxlength="80" required />
+              <div class="form-row">
+                <input type="time" id="taskTime" aria-label="时间" />
+                <select id="taskDifficulty" aria-label="难度">
+                  <option value="10">轻松 · +10</option>
+                  <option value="20" selected>普通 · +20</option>
+                  <option value="50">挑战 · +50</option>
+                  <option value="custom">自定义</option>
+                </select>
+                <input type="number" id="taskCustomPoints" placeholder="分数" min="1" max="999" hidden />
+              </div>
+              <div class="form-row">
+                <select id="taskCategory" aria-label="分类">
+                  <option value="📚">📚 学习</option>
+                  <option value="🌿">🌿 生活</option>
+                  <option value="🏃">🏃 运动</option>
+                  <option value="🎨">🎨 兴趣</option>
+                  <option value="🗓">🗓 日历</option>
+                </select>
+                <button class="primary-btn" type="submit">加入任务</button>
+              </div>
+            </form>
+
+            <div class="task-list" id="taskList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 心情 -->
+      <section class="section" id="section-mood">
+        <div class="section-heading">
+          <div>
+            <h1>心情 · 记下来，或者聊一聊</h1>
+            <p>情绪不需要被评分。选一个表情，写两句，剩下的交给时间。</p>
+          </div>
+        </div>
+
+        <div class="mood-tabs">
+          <button class="mood-tab active" data-tab="diary">✎ 日记</button>
+          <button class="mood-tab" data-tab="chat">✉ 聊一聊</button>
+        </div>
+
+        <div class="mood-panel active" id="moodPanel-diary">
+          <div class="mood-layout">
+            <div class="card">
+              <div class="card-head"><h2>今天是什么天气</h2><span class="sub-text" id="diaryDateLine">—</span></div>
+              <div class="emoji-picker" id="emojiPicker"></div>
+              <textarea id="diaryText" rows="6" placeholder="随便写点什么。不用完整，也不用好看。"></textarea>
+              <div class="form-actions">
+                <span class="sub-text" id="diaryHint">先选一个表情</span>
+                <button class="primary-btn" id="saveDiaryBtn">收进日记</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>最近的心情</h2><span class="sub-text">最近 7 天</span></div>
+              <div class="mood-strip" id="moodStrip"></div>
+              <div class="diary-list" id="diaryList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mood-panel" id="moodPanel-chat">
+          <div class="chat-subtabs">
+            <button class="chat-subtab active" data-subtab="letter">✉ 写信</button>
+            <button class="chat-subtab" data-subtab="cafe">☕ 咖啡馆</button>
+            <span class="subtab-hint">写信会真的寄出；咖啡馆是你和 Matsuri 之间的小角落</span>
+          </div>
+
+          <div class="chat-subpanel active" id="chatSubPanel-letter">
+            <div class="chat-layout">
+              <div class="card chat-card">
+                <div class="card-head">
+                  <div>
+                    <h2>写封短信给 Matsuri</h2>
+                    <div class="sub-text" id="mailModeLine">正在检查邮件通道…</div>
+                  </div>
+                  <span class="channel-badge" id="channelBadge">…</span>
+                </div>
+                <div class="prompt-chips" id="promptChips"></div>
+                <textarea id="chatText" rows="9" placeholder="想说什么就写什么。可以是一件小事，也可以是说不出口的大事。"></textarea>
+                <div class="form-actions">
+                  <span class="sub-text" id="chatCounter">0 字</span>
+                  <div class="action-group">
+                    <button class="ghost-btn" id="copyChatBtn">复制内容</button>
+                    <button class="primary-btn" id="sendChatBtn">寄出去</button>
+                  </div>
+                </div>
+                <div class="send-status" id="sendStatus"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h2>寄出的信</h2><span class="sub-text" id="chatCount">0 封</span></div>
+                <div class="chat-history" id="chatHistory"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-subpanel" id="chatSubPanel-cafe">
+            <div class="cafe-layout">
+              <div class="card cafe-card">
+                <div class="card-head">
+                  <div>
+                    <h2>Matsuri 的咖啡馆</h2>
+                    <div class="sub-text">不用把烦恼整理好才放进来，散着也行</div>
+                  </div>
+                  <span class="cafe-open">☕ 营业中</span>
+                </div>
+                <div class="cafe-window" aria-hidden="true">
+                  <span class="cafe-moon">☾</span>
+                  <span class="cafe-steam steam-a">﹏</span>
+                  <span class="cafe-steam steam-b">﹏</span>
+                  <span class="cafe-cup">☕</span>
+                </div>
+                <div class="cafe-chat" id="cafeChat"></div>
+                <form id="cafeForm" class="cafe-form">
+                  <div class="cafe-chips" id="cafeChips"></div>
+                  <textarea id="cafeInput" rows="3" placeholder="比如：坐了半小时，一个字都写不出来……"></textarea>
+                  <div class="form-actions">
+                    <span class="sub-text" id="cafeHint">这里的话不会寄出去</span>
+                    <button class="primary-btn" type="submit">递给 Matsuri</button>
+                  </div>
+                </form>
+              </div>
+              <div class="card cafe-side">
+                <div class="card-head"><h2>吧台便签</h2><span class="sub-text" id="cafeCount">0 次光顾</span></div>
+                <div class="cafe-topics" id="cafeTopics"></div>
+                <div class="cafe-note">
+                  <div class="cafe-note-title">如果你现在很不安全</div>
+                  <p>先离开危险的地方，去有人的房间，找身边能立刻走到的人。不用解释清楚，说一句「我现在不太好」就够了。紧急时打 120 或 110。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 积分 -->
+      <section class="section" id="section-points">
+        <div class="section-heading">
+          <div>
+            <h1>积分 · 给自己留一点余地</h1>
+            <p>完成任务攒积分，攒够了就换一个自己定下的奖励。</p>
+          </div>
+        </div>
+
+        <div class="points-hero">
+          <div class="points-balance">
+            <div class="points-label">当前可用积分</div>
+            <div class="points-number" id="heroBalance">0</div>
+            <div class="points-sub" id="heroStats">累计获得 0 · 已兑换 0</div>
+          </div>
+          <div class="points-coins" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div>
+        </div>
+
+        <div class="reward-layout">
+          <div class="card reward-card-form">
+            <div class="card-head"><h2>设置一个奖励</h2></div>
+            <form id="rewardForm">
+              <div class="form-row">
+                <input type="text" id="rewardEmoji" placeholder="🎁" maxlength="4" aria-label="奖励图标" />
+                <input type="text" id="rewardName" placeholder="奖励名称，比如：一杯奶茶" maxlength="40" required />
+              </div>
+              <div class="form-row">
+                <input type="number" id="rewardCost" placeholder="需要多少积分" min="1" max="99999" required />
+                <button class="primary-btn" type="submit">添加奖励</button>
+              </div>
+            </form>
+            <div class="card-divider"></div>
+            <div class="card-head"><h2>收支记录</h2><span class="sub-text">最近 12 条</span></div>
+            <div class="ledger-list" id="ledgerList"></div>
+          </div>
+
+          <div class="card reward-shop">
+            <div class="card-head"><h2>奖励小铺</h2><span class="sub-text" id="rewardCount">0 个奖励</span></div>
+            <div class="reward-grid" id="rewardGrid"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Matsuri 陪伴形象 -->
+  <div class="companion" id="companion">
+    <span class="petal petal-a" aria-hidden="true">✿</span>
+    <span class="petal petal-b" aria-hidden="true">✿</span>
+    <span class="petal petal-c" aria-hidden="true">❀</span>
+    <div class="speech-bubble" id="speechBubble">今天过得怎么样？外面的风很大，但长椅还在。坐下歇会儿吧。</div>
+    <button class="companion-btn" id="companionBtn" aria-label="和 Matsuri 说说话">
+      <img src="assets/matsuri.png" alt="Matsuri 小助手" />
+    </button>
+    <div class="companion-name">Matsuri <span class="companion-mood" id="companionMood"></span></div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
